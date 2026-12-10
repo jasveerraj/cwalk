@@ -340,7 +340,9 @@ svg{display:block}
 <!-- history -->
 <div class="modal" id="mHist"><div class="card" role="dialog" aria-label="Past walks">
   <header><h3>Past walks</h3><button class="ib" data-close aria-label="Close"><i data-ic="x"></i></button></header>
-  <div class="scroll"><div class="hist" id="histBody"></div></div>
+  <div class="scroll"><div class="hist" id="histBody"></div>
+    <div style="padding:12px 2px 4px"><button class="btn grow" id="bImport" style="width:100%;justify-content:center"><i data-ic="upload"></i>Import walk (JSON)</button>
+    <input type="file" id="fImport" accept=".json,application/json" class="hidden"></div></div>
 </div></div>
 
 <!-- export -->
@@ -397,6 +399,7 @@ const IC={
   stop:'<rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/>',
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.2-1 2.2-2 0-1.5-1.1-2-1.1-3.1 0-1 1-1.9 2.4-1.9H18a3 3 0 0 0 3-3c0-4.4-4-8-9-8Z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15.5" cy="7.5" r="1"/>',
   download:'<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>',
+  upload:'<path d="M12 15V3m0 0-4 4m4-4 4 4M4 21h16"/>',
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
   chevup:'<path d="m6 15 6-6 6 6"/>',
@@ -903,6 +906,28 @@ function renderHist(){
       <div class="m"><b>${esc(j.name)}</b><span>${new Date(j.startedAt).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'})} · ${fmtDist(j.dist)} · ${fmtDurW(st.total)} · ${st.legs} journey${st.legs===1?'':'s'}</span></div></button>
       <button class="x hc" style="width:56px;justify-content:center" data-del="${j.id}" aria-label="Delete">${ic('trash',18)}</button></div>`}).join('');
 }
+/* import a walk exported with "JSON"; every field is checked because it ends up in HTML */
+function importWalk(o){
+  const num=v=>typeof v==='number'&&isFinite(v);
+  if(!o||typeof o!=='object'||!Array.isArray(o.legs)||!o.legs.length)throw new Error('not a cwalk walk');
+  const legs=o.legs.map((l,i)=>{
+    if(!l||!Array.isArray(l.points))throw new Error('journey '+(i+1)+' has no points');
+    const points=l.points.filter(p=>Array.isArray(p)&&num(p[0])&&num(p[1])&&num(p[2])&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180);
+    return {id:i+1,color:/^#[0-9a-f]{3,8}$/i.test(l.color)?l.color:colorFor(i),
+      startedAt:num(l.startedAt)?l.startedAt:(points[0]||[])[2],endedAt:num(l.endedAt)?l.endedAt:(points[points.length-1]||[])[2],
+      dist:num(l.dist)?l.dist:0,points};
+  }).filter(l=>l.points.length);
+  if(!legs.length)throw new Error('no GPS points found');
+  const first=legs[0].points[0],last=legs[legs.length-1].points.slice(-1)[0];
+  const pauses=(Array.isArray(o.pauses)?o.pauses:[]).filter(p=>p&&num(p.start)&&num(p.end)).map((p,i)=>({
+    id:i+1,start:p.start,end:p.end,dur:p.end-p.start,lat:num(p.lat)?p.lat:first[0],lng:num(p.lng)?p.lng:first[1],
+    fromLeg:num(p.fromLeg)?p.fromLeg:null,toLeg:num(p.toLeg)?p.toLeg:null}));
+  return {id:typeof o.id==='string'&&/^[\w-]{1,64}$/.test(o.id)?o.id:uid(),
+    name:typeof o.name==='string'&&o.name.trim()?o.name.slice(0,120):'Imported walk',
+    startedAt:num(o.startedAt)?o.startedAt:first[2],endedAt:num(o.endedAt)?o.endedAt:last[2],
+    legs,pauses,dist:num(o.dist)?o.dist:legs.reduce((a,l)=>a+l.dist,0),demo:!!o.demo,status:['done','recovered'].includes(o.status)?o.status:'done',
+    cfg:o.cfg&&num(o.cfg.pauseSec)&&num(o.cfg.autoStopSec)?{pauseSec:o.cfg.pauseSec,autoStopSec:o.cfg.autoStopSec}:{pauseSec:cfg.pauseSec,autoStopSec:cfg.autoStopSec}};
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function openJourney(j){
   if(S.status==='recording')return;
@@ -1407,6 +1432,17 @@ $('#bExport').onclick=openExport;
 $('#bNew').onclick=resetToIdle;
 $('#bSet').onclick=()=>{buildSettings();openModal('#mSet')};
 $('#bHist').onclick=()=>{renderHist();openModal('#mHist')};
+$('#bImport').onclick=()=>$('#fImport').click();
+$('#fImport').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    if(f.size>20e6)throw new Error('file is too large');
+    const j=importWalk(JSON.parse(await f.text()));
+    saveHist(j);
+    if(!getHist().some(x=>x.id===j.id))throw new Error('browser storage is full');
+    renderHist();toast('Imported: '+j.name);
+  }catch(err){toast('Could not import: '+(err instanceof SyntaxError?'not a JSON file':err.message))}
+};
 $('#histBody').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
   if(o){const j=getHist().find(x=>x.id===o.dataset.open);if(j)openJourney(j)}

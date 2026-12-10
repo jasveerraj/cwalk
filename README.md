@@ -68,6 +68,7 @@ on your device.
 - Per-journey start/end clock times, durations and distances, with the waits listed between them.
 - Summary: started, ended, total time, moving time, waiting time, distance, average speed, number of journeys.
 - Past walks are saved in your browser; reopen, export or delete them any time.
+- **Import walk (JSON)** in Past walks loads a JSON export back in: restore a backup or move a walk to another device.
 
 **Export**
 - A PNG poster rendered from the map tiles and your route, with many layers you can switch on or off.
@@ -142,7 +143,7 @@ updates instantly.
 - **Info panels:** title (editable), stats strip, journey timeline, scale bar.
 - **Format:** portrait 4:5, square, story 9:16, wide 16:9, at 1×, 2× or 3× resolution.
 - **Quick styles:** one-tap presets such as colour design only, no timings, or full details.
-- **Data:** GPX, GeoJSON, CSV, JSON.
+- **Data:** GPX, GeoJSON, CSV, JSON. A JSON export can be imported again from **Past walks → Import walk (JSON)**.
 
 ## Lock-screen / background mode
 
@@ -204,7 +205,7 @@ heavy traffic use your own or a commercial tile provider.
 
 - Tracking while the phone is locked is best effort (see above), especially on iPhone.
 - GPS accuracy depends on the device and the sky view; indoors and on laptops it can be off by a lot.
-- Walks live in one browser on one device; clear site data and they are gone (export GPX or JSON to keep them).
+- Walks live in one browser on one device; clear site data and they are gone (export JSON to keep them; it can be imported back on any device).
 - PNG export needs the tile server to allow cross-origin image loading; if a tile cannot be fetched, that tile is left blank.
 
 ## Deploying
