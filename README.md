@@ -67,7 +67,7 @@ on your device.
 **Timeline and history**
 - Per-journey start/end clock times, durations and distances, with the waits listed between them.
 - Summary: started, ended, total time, moving time, waiting time, distance, average speed, number of journeys.
-- Past walks are saved in your browser; reopen, export or delete them any time.
+- Past walks are saved in your browser; reopen, export or delete them any time. Deleting one shows an **Undo** for 6 seconds.
 - **Import walk (JSON)** in Past walks loads a JSON export back in: restore a backup or move a walk to another device.
 
 **Export**

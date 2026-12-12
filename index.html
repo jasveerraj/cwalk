@@ -248,6 +248,8 @@ svg{display:block}
 
 .toast{position:fixed;z-index:1000;left:50%;bottom:calc(var(--sab) + 250px);transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:11px 18px;border-radius:999px;font-weight:600;font-size:14px;max-width:90vw;text-align:center;transition:.25s}
 .toast.on{transform:translate(-50%,0);opacity:1}
+.toast.act{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 16px);white-space:nowrap}.toast.on.act{pointer-events:auto}
+.toast button{margin-left:14px;background:none;border:0;color:var(--acc);font:inherit;font-weight:800;cursor:pointer;padding:6px 4px}
 .attrib{position:absolute;z-index:605;right:calc(var(--sar) + 8px);bottom:calc(var(--sab) + 3px);font-size:10px;color:rgba(255,255,255,.75);text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none;max-width:70vw;text-align:right}
 .attrib a{color:inherit}
 @media(min-width:960px){.attrib{right:8px}}
@@ -940,7 +942,12 @@ function openJourney(j){
    MODALS, TOAST, SETTINGS UI
    ===================================================================== */
 let toastT;
-function toast(msg,ms=2600){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+function toast(msg,ms=2600,action){
+  const t=$('#toast'),hide=()=>{t.classList.remove('on');const b=t.querySelector('button');if(b)b.remove()};
+  t.textContent=msg;t.classList.toggle('act',!!action);
+  if(action){const b=document.createElement('button');b.textContent=action.label;b.onclick=()=>{hide();action.fn()};t.appendChild(b)}
+  t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hide,ms);
+}
 function openModal(id){closeModals();$(id).classList.add('on')}
 function closeModals(){$$('.modal.on').forEach(m=>m.classList.remove('on'))}
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeModals()}));
@@ -1443,10 +1450,19 @@ $('#fImport').onchange=async e=>{
     renderHist();toast('Imported: '+j.name);
   }catch(err){toast('Could not import: '+(err instanceof SyntaxError?'not a JSON file':err.message))}
 };
+function deleteWalk(id){
+  const a=getHist(),i=a.findIndex(x=>x.id===id);if(i<0)return;
+  const [gone]=a.splice(i,1);store.set('cwalk.history',a);renderHist();
+  toast('Walk deleted',6000,{label:'Undo',fn:()=>{
+    const b=getHist();
+    if(!b.some(x=>x.id===gone.id)){b.splice(Math.min(i,b.length),0,gone);if(!store.set('cwalk.history',b)){toast('Could not restore: browser storage is full');return}}
+    renderHist();
+  }});
+}
 $('#histBody').addEventListener('click',e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
   if(o){const j=getHist().find(x=>x.id===o.dataset.open);if(j)openJourney(j)}
-  if(d){const a=getHist().filter(x=>x.id!==d.dataset.del);store.set('cwalk.history',a);renderHist()}
+  if(d)deleteWalk(d.dataset.del);
 });
 $('#bLay').onclick=()=>{buildPop();$('#pop').classList.toggle('on')};
 $('#bZi').onclick=()=>map.zoomIn();$('#bZo').onclick=()=>map.zoomOut();
