@@ -212,7 +212,9 @@ svg{display:block}
 .sl small{grid-column:1/-1;color:var(--mute);font-weight:500;font-size:12px;margin-top:-2px}
 .txt{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:inherit;padding:0 14px;font:inherit;font-weight:600}
 .empty{padding:36px 10px;text-align:center;color:var(--mute)}
-.hist{display:grid;gap:10px}
+.hist{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.hist .hc{min-width:0}
+.hist [data-del]{flex:none}
 .hc{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--panel2);border:1px solid var(--line);text-align:left;width:100%}
 .hc .bars{display:flex;flex-direction:column;gap:3px;width:8px;flex:none;align-self:stretch}
 .hc .bars i{flex:1;border-radius:4px;background:var(--c);min-height:4px}
@@ -343,8 +345,8 @@ svg{display:block}
 <div class="modal" id="mHist"><div class="card" role="dialog" aria-label="Past walks">
   <header><h3>Past walks</h3><button class="ib" data-close aria-label="Close"><i data-ic="x"></i></button></header>
   <div class="scroll"><div class="hist" id="histBody"></div>
-    <div style="padding:12px 2px 4px"><button class="btn grow" id="bImport" style="width:100%;justify-content:center"><i data-ic="upload"></i>Import walk (JSON)</button>
-    <input type="file" id="fImport" accept=".json,application/json" class="hidden"></div></div>
+    <div style="padding:12px 2px 4px"><button class="btn grow" id="bImport" style="width:100%;justify-content:center"><i data-ic="upload"></i>Import walk (JSON or GPX)</button>
+    <input type="file" id="fImport" accept=".json,.gpx,application/json,application/gpx+xml,application/xml,text/xml,application/octet-stream" class="hidden"></div></div>
 </div></div>
 
 <!-- export -->
@@ -930,6 +932,30 @@ function importWalk(o){
     legs,pauses,dist:num(o.dist)?o.dist:legs.reduce((a,l)=>a+l.dist,0),demo:!!o.demo,status:['done','recovered'].includes(o.status)?o.status:'done',
     cfg:o.cfg&&num(o.cfg.pauseSec)&&num(o.cfg.autoStopSec)?{pauseSec:o.cfg.pauseSec,autoStopSec:o.cfg.autoStopSec}:{pauseSec:cfg.pauseSec,autoStopSec:cfg.autoStopSec}};
 }
+/* GPX from cwalk or other apps: one journey per track segment, a time gap between segments is a wait */
+function importGPX(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  if(doc.getElementsByTagName('parsererror').length||doc.documentElement.localName!=='gpx')throw new Error('not a valid GPX file');
+  const all=(el,tag)=>[...el.getElementsByTagNameNS('*',tag)];
+  const child=(el,tag)=>el&&[...el.children].find(c=>c.localName===tag);
+  let seen=0;
+  const segs=all(doc,'trkseg').map(seg=>all(seg,'trkpt').map(e=>{
+    seen++;
+    const t=child(e,'time');
+    return [parseFloat(e.getAttribute('lat')),parseFloat(e.getAttribute('lon')),t?Date.parse(t.textContent.trim()):NaN,0];
+  }).filter(p=>Math.abs(p[0])<=90&&Math.abs(p[1])<=180&&isFinite(p[2]))).filter(a=>a.length).sort((a,b)=>a[0][2]-b[0][2]);
+  if(!segs.length)throw new Error(seen?'the track has no timestamps (is it a planned route?)':'no recorded track in this file');
+  const legs=segs.map(points=>({points,dist:points.reduce((d,p,i)=>i?d+hav(points[i-1],p):0,0)}));
+  const pauses=[];
+  for(let i=1;i<segs.length;i++){
+    const a=segs[i-1][segs[i-1].length-1],start=a[2],end=segs[i][0][2];
+    if(end-start>=5000)pauses.push({start,end,lat:a[0],lng:a[1],fromLeg:i,toLeg:i+1});
+  }
+  const title=child(child(doc.documentElement,'trk'),'name')||child(child(doc.documentElement,'metadata'),'name');
+  const start=segs[0][0][2];
+  /* the id comes from the track itself, so importing the same file twice does not duplicate it */
+  return importWalk({id:'gpx-'+start+'-'+legs.reduce((n,l)=>n+l.points.length,0),name:title?title.textContent.trim():'',legs,pauses});
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function openJourney(j){
   if(S.status==='recording')return;
@@ -985,7 +1011,9 @@ $('#setBody').addEventListener('input',e=>{
   if(el.type==='range'){el.parentElement.querySelector('output').textContent=el.value+el.dataset.unit}
   if(k==='width')V.restyle();
   if(k==='follow')setFollow(v);
-  if(k==='wake'&&v&&S.status==='recording')lockScreen();
+  if(k==='wake'&&S.status==='recording'){
+    if(v)lockScreen();else{try{S.wake&&S.wake.release()}catch(e){}S.wake=null}
+  }
   if(k==='palette'||k==='units'){ui();if(S.j)renderLog()}
 });
 
@@ -1444,11 +1472,12 @@ $('#fImport').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
     if(f.size>20e6)throw new Error('file is too large');
-    const j=importWalk(JSON.parse(await f.text()));
-    saveHist(j);
-    if(!getHist().some(x=>x.id===j.id))throw new Error('browser storage is full');
+    const text=(await f.text()).replace(/^\uFEFF/,'').trimStart();
+    const j=text.startsWith('<')?importGPX(text):importWalk(JSON.parse(text));
+    /* unlike saveHist, never drop older walks to make room for an import */
+    if(!store.set('cwalk.history',[j,...getHist().filter(x=>x.id!==j.id)].slice(0,40)))throw new Error('browser storage is full');
     renderHist();toast('Imported: '+j.name);
-  }catch(err){toast('Could not import: '+(err instanceof SyntaxError?'not a JSON file':err.message))}
+  }catch(err){toast('Could not import: '+(err instanceof SyntaxError?'not a JSON or GPX file':err.message))}
 };
 function deleteWalk(id){
   const a=getHist(),i=a.findIndex(x=>x.id===id);if(i<0)return;

@@ -68,7 +68,9 @@ on your device.
 - Per-journey start/end clock times, durations and distances, with the waits listed between them.
 - Summary: started, ended, total time, moving time, waiting time, distance, average speed, number of journeys.
 - Past walks are saved in your browser; reopen, export or delete them any time. Deleting one shows an **Undo** for 6 seconds.
-- **Import walk (JSON)** in Past walks loads a JSON export back in: restore a backup or move a walk to another device.
+- **Import walk (JSON or GPX)** in Past walks loads a walk back in: restore a backup, move a walk to another device, or bring in a track recorded by another app.
+  - A JSON export restores the walk as it was.
+  - In a GPX file each track segment becomes a journey and a gap of 5 seconds or more between segments becomes a wait. Colours come from your current palette, and the track needs timestamps.
 
 **Export**
 - A PNG poster rendered from the map tiles and your route, with many layers you can switch on or off.
@@ -143,7 +145,7 @@ updates instantly.
 - **Info panels:** title (editable), stats strip, journey timeline, scale bar.
 - **Format:** portrait 4:5, square, story 9:16, wide 16:9, at 1×, 2× or 3× resolution.
 - **Quick styles:** one-tap presets such as colour design only, no timings, or full details.
-- **Data:** GPX, GeoJSON, CSV, JSON. A JSON export can be imported again from **Past walks → Import walk (JSON)**.
+- **Data:** GPX, GeoJSON, CSV, JSON. JSON and GPX files can be imported from **Past walks → Import walk (JSON or GPX)**.
 
 ## Lock-screen / background mode
 
