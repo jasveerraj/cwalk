@@ -1339,11 +1339,12 @@ $('#xShare').onclick=async()=>{
 /* data exports */
 const isoT=t=>new Date(t).toISOString();
 function toGPX(j){
-  let s=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="cwalk" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(j.name)}</name><time>${isoT(j.startedAt)}</time></metadata>\n<trk><name>${esc(j.name)}</name>\n`;
-  j.legs.forEach(l=>{s+=`<trkseg><!-- leg ${l.id} ${l.color} -->\n`+l.points.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><time>${isoT(p[2])}</time></trkpt>`).join('\n')+`\n</trkseg>\n`});
-  j.pauses.forEach(p=>{s+=''});
-  s+='</trk>\n';
+  let s=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="cwalk" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(j.name)}</name><time>${isoT(j.startedAt)}</time></metadata>\n`;
+  /* the GPX schema wants waypoints before the track */
   j.pauses.forEach(p=>{if(p.end)s+=`<wpt lat="${p.lat}" lon="${p.lng}"><time>${isoT(p.start)}</time><name>Wait ${fmtDurW(p.dur)}</name></wpt>\n`});
+  s+=`<trk><name>${esc(j.name)}</name>\n`;
+  j.legs.forEach(l=>{s+=`<trkseg><!-- leg ${l.id} ${l.color} -->\n`+l.points.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}"><time>${isoT(p[2])}</time></trkpt>`).join('\n')+`\n</trkseg>\n`});
+  s+='</trk>\n';
   return s+'</gpx>';
 }
 function toGeoJSON(j){
