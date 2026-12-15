@@ -70,6 +70,7 @@ on your device.
 - Past walks are saved in your browser; reopen, export or delete them any time. Deleting one shows an **Undo** for 6 seconds.
 - **Import walk (JSON or GPX)** in Past walks loads a walk back in: restore a backup, move a walk to another device, or bring in a track recorded by another app.
   - A JSON export restores the walk as it was.
+  - **Export all walks (backup)** saves every walk in one JSON file; importing it adds the walks back (ones already there are replaced, nothing is deleted, the limit is 40 walks).
   - In a GPX file each track segment becomes a journey and a gap of 5 seconds or more between segments becomes a wait. Colours come from your current palette, and the track needs timestamps.
 
 **Export**

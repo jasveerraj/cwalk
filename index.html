@@ -345,7 +345,8 @@ svg{display:block}
 <div class="modal" id="mHist"><div class="card" role="dialog" aria-label="Past walks">
   <header><h3>Past walks</h3><button class="ib" data-close aria-label="Close"><i data-ic="x"></i></button></header>
   <div class="scroll"><div class="hist" id="histBody"></div>
-    <div style="padding:12px 2px 4px"><button class="btn grow" id="bImport" style="width:100%;justify-content:center"><i data-ic="upload"></i>Import walk (JSON or GPX)</button>
+    <div style="padding:12px 2px 4px;display:grid;gap:8px"><button class="btn grow" id="bImport" style="width:100%;justify-content:center"><i data-ic="upload"></i>Import walk (JSON or GPX)</button>
+    <button class="btn grow" id="bBackup" style="width:100%;justify-content:center"><i data-ic="download"></i>Export all walks (backup)</button>
     <input type="file" id="fImport" accept=".json,.gpx,application/json,application/gpx+xml,application/xml,text/xml,application/octet-stream" class="hidden"></div></div>
 </div></div>
 
@@ -1474,11 +1475,35 @@ $('#fImport').onchange=async e=>{
   try{
     if(f.size>20e6)throw new Error('file is too large');
     const text=(await f.text()).replace(/^\uFEFF/,'').trimStart();
-    const j=text.startsWith('<')?importGPX(text):importWalk(JSON.parse(text));
+    const data=text.startsWith('<')?null:JSON.parse(text);
+    if(data&&Array.isArray(data.walks))return importBackup(data.walks);
+    const j=data?importWalk(data):importGPX(text);
     /* unlike saveHist, never drop older walks to make room for an import */
     if(!store.set('cwalk.history',[j,...getHist().filter(x=>x.id!==j.id)].slice(0,40)))throw new Error('browser storage is full');
     renderHist();toast('Imported: '+j.name);
   }catch(err){toast('Could not import: '+(err instanceof SyntaxError?'not a JSON or GPX file':err.message))}
+};
+/* a backup holds every saved walk; walks already here are replaced, and nothing here is dropped to make room */
+function importBackup(list){
+  const have=getHist(),ids=new Set(have.map(w=>w.id)),fresh=[],swap=new Map();
+  let bad=0,skipped=0;
+  for(const o of list){
+    let j;try{j=importWalk(o)}catch(e){bad++;continue}
+    if(ids.has(j.id))swap.set(j.id,j);
+    else if(have.length+fresh.length<40&&!fresh.some(w=>w.id===j.id))fresh.push(j);
+    else skipped++;
+  }
+  const all=[...fresh,...have.map(w=>swap.get(w.id)||w)];
+  if(!store.set('cwalk.history',all))throw new Error('browser storage is full');
+  renderHist();
+  const n=fresh.length+swap.size;
+  toast(`Imported ${n} walk${n===1?'':'s'}`+(skipped?`, ${skipped} skipped (limit 40)`:'')+(bad?`, ${bad} unreadable`:''),5000);
+}
+$('#bBackup').onclick=()=>{
+  const walks=getHist();
+  if(!walks.length){toast('No walks to export yet');return}
+  dl(new Blob([JSON.stringify({cwalk:'backup',exported:new Date().toISOString(),walks})],{type:'application/json'}),`cwalk-backup-${new Date().toISOString().slice(0,10)}.json`);
+  toast(`Saved ${walks.length} walk${walks.length===1?'':'s'}`);
 };
 function deleteWalk(id){
   const a=getHist(),i=a.findIndex(x=>x.id===id);if(i<0)return;
