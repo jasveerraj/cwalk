@@ -899,8 +899,14 @@ function beep(){try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
 /* ---------- history ---------- */
 const getHist=()=>store.get('cwalk.history',[]);
 function saveHist(j){
-  let a=[j,...getHist().filter(x=>x.id!==j.id)].slice(0,40);
+  const all=[j,...getHist().filter(x=>x.id!==j.id)];
+  const a=all.slice(0,40);
   while(a.length&&!store.set('cwalk.history',a))a.pop();
+  /* never lose a walk without saying so; shown a moment later so it is not overwritten by other messages */
+  const lost=all.length-a.length;
+  const msg=!a.length?'This walk could not be saved: browser storage is full. Use Export to keep it.'
+    :lost?`${lost===1?'Your oldest walk was':`Your ${lost} oldest walks were`} removed (${a.length<40?'storage is full':'limit 40'}). Export all walks to keep a backup.`:'';
+  if(msg)setTimeout(()=>toast(msg,7000),1500);
 }
 function renderHist(){
   const a=getHist(),el=$('#histBody');
