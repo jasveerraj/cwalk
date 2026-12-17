@@ -9,6 +9,7 @@
 <meta name="robots" content="noindex, follow">
 <link rel="icon" href="/logo-64.png" type="image/png">
 <link rel="apple-touch-icon" href="/logo-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <script>window.NO_CONSENT_BANNER=true</script>
 <script src="/analytics.js?v=3"></script>
 <link rel="stylesheet" href="vendor/leaflet-1.9.4.css">
@@ -1568,6 +1569,8 @@ window.addEventListener('beforeunload',()=>{if(S.status==='recording')store.set(
   a.endedAt=lp[2];lastLeg.endedAt=lp[2];a.status='recovered';a.name=(a.name||'Walk')+' (recovered)';
   saveHist(a);setTimeout(()=>toast('Recovered an unfinished walk — see Past walks'),800);
 })();
+
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 setBase(cfg.mapStyle);
 if(P0.pos)showPin(P0.pos[0],P0.pos[1],0);

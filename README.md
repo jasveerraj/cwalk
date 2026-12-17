@@ -91,6 +91,10 @@ The app is a single static file, so there is nothing to install.
 Open the published page (for example on GitHub Pages) on your phone, tap **Start walk** and allow
 location access. GPS only works on **HTTPS** pages or `http://localhost`.
 
+### Put it on your phone
+Open the HTTPS page in Chrome on Android, then **⋮ → Add to Home screen** (or **Install app**). It opens
+full screen, and the app itself still loads without a connection. Map tiles need a connection.
+
 ### Run it locally
 Serve the project folder and open it in the browser:
 
