@@ -982,8 +982,18 @@ function toast(msg,ms=2600,action){
   if(action){const b=document.createElement('button');b.textContent=action.label;b.onclick=()=>{hide();action.fn()};t.appendChild(b)}
   t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(hide,ms);
 }
-function openModal(id){closeModals();$(id).classList.add('on')}
-function closeModals(){$$('.modal.on').forEach(m=>m.classList.remove('on'))}
+let modalFrom=null;
+/* keyboard and screen-reader users: focus moves into the dialog, and back to the button that opened it */
+function openModal(id){
+  const from=document.activeElement;closeModals();
+  modalFrom=from&&from!==document.body?from:null;
+  const m=$(id);m.classList.add('on');
+  const c=m.querySelector('[data-close]');if(c)c.focus({preventScroll:true});
+}
+function closeModals(){
+  const open=$$('.modal.on');open.forEach(m=>m.classList.remove('on'));
+  if(open.length&&modalFrom&&document.contains(modalFrom)){const f=modalFrom;modalFrom=null;f.focus({preventScroll:true})}
+}
 $$('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeModals()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals()});
 
