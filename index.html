@@ -916,7 +916,7 @@ function renderHist(){
     const st=stats(j,j.endedAt||Date.now());
     return `<div style="display:flex;gap:8px"><button class="hc" data-open="${j.id}"><div class="bars">${j.legs.slice(0,8).map(l=>`<i style="--c:${l.color}"></i>`).join('')}</div>
       <div class="m"><b>${esc(j.name||'Untitled walk')}</b><span>${new Date(j.startedAt).toLocaleDateString([], {day:'numeric',month:'short',year:'numeric'})} · ${fmtDist(j.dist)} · ${fmtDurW(st.total)} · ${st.legs} journey${st.legs===1?'':'s'}</span></div></button>
-      <button class="x hc" style="width:56px;justify-content:center" data-del="${j.id}" aria-label="Delete">${ic('trash',18)}</button></div>`}).join('');
+      <button class="x hc" style="width:56px;justify-content:center" data-del="${j.id}" aria-label="Delete ${esc(j.name||'Untitled walk')}">${ic('trash',18)}</button></div>`}).join('');
 }
 /* import a walk exported with "JSON"; every field is checked because it ends up in HTML */
 function importWalk(o){
