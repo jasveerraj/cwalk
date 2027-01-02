@@ -1461,16 +1461,21 @@ function lockScreenMode(){
   if(S.status!=='recording')return;
   bgStart();
   $('#lock').classList.remove('hidden');lockPaint(Date.now(),stats(S.j,Date.now()),S.paused?'waiting':'moving');
+  $('#lkUnlock').focus({preventScroll:true});
   lockScreen();
   toast('Background mode on — press your power button',3500);
 }
 function lockOff(){$('#lock').classList.add('hidden')}
 (function(){
   const b=$('#lkUnlock'),bar=b.querySelector('i');let t0=0,raf=0;
-  const step=()=>{const p=Math.min(1,(performance.now()-t0)/700);bar.style.width=p*100+'%';if(p>=1){stop();lockOff();return}raf=requestAnimationFrame(step)};
+  const step=()=>{const p=Math.min(1,(performance.now()-t0)/700);bar.style.width=p*100+'%';if(p>=1){stop();lockOff();const l=$('#bLock');if(l&&l.offsetParent)l.focus({preventScroll:true});return}raf=requestAnimationFrame(step)};
   const stop=()=>{cancelAnimationFrame(raf);bar.style.width='0'};
   b.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();raf=requestAnimationFrame(step)});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop));
+  /* keyboard: hold Enter or Space for the same 0.7 s */
+  b.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();if(!e.repeat){stop();t0=performance.now();raf=requestAnimationFrame(step)}});
+  b.addEventListener('keyup',e=>{if(e.key==='Enter'||e.key===' ')stop()});
+  b.addEventListener('blur',stop);
 })();
 
 /* =====================================================================
